@@ -31,7 +31,8 @@ function load(): Promise<TurnstileApi> {
   return loading;
 }
 
-/** 一個 token 只能用一次,送出後換 key 讓它重新產生 */
+/** 一個 token 只能用一次,送出後換 key 讓它重新產生。
+ *  undefined 是還在驗證;空字串是驗證框壞了,放行讓 Supabase 決定,不要把登入按鈕鎖死 */
 export function Turnstile({
   onToken,
 }: {
@@ -55,16 +56,17 @@ export function Turnstile({
         id = t.render(box.current, {
           sitekey: siteKey,
           language: 'zh-tw',
+          size: 'flexible',
           callback: (token: string) => report.current(token),
           'expired-callback': () => report.current(undefined),
-          'error-callback': () => report.current(undefined),
+          'error-callback': () => report.current(''),
         });
       })
-      .catch(() => report.current(undefined));
+      .catch(() => report.current(''));
     return () => {
       gone = true;
       if (id) api?.remove(id);
     };
   }, []);
-  return siteKey ? <div ref={box} className="mb-[20px] min-h-[65px]" /> : null;
+  return siteKey ? <div ref={box} className="mb-[20px] min-h-[65px] w-full" /> : null;
 }
