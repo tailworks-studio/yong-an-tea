@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { needsMfa } from './mfa';
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -32,6 +33,14 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
+  // 後台 API 的身分檢查在各自的 route,這裡只擋還沒輸入兩步驟驗證碼的
+  if (pathname.startsWith('/api/admin')) {
+    if (user && (await needsMfa(supabase, user))) {
+      return NextResponse.json({ error: '請先完成兩步驟驗證' }, { status: 401 });
+    }
+    return supabaseResponse;
+  }
+
   // Admin routes protection (except login page)
   if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
     if (!user) {
@@ -50,6 +59,13 @@ export async function updateSession(request: NextRequest) {
     if (profile?.role !== 'admin') {
       const url = request.nextUrl.clone();
       url.pathname = '/';
+      return NextResponse.redirect(url);
+    }
+
+    if (await needsMfa(supabase, user)) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/admin/login';
+      url.search = '';
       return NextResponse.redirect(url);
     }
   }
@@ -85,7 +101,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   // If logged in admin visits /admin/login, redirect to dashboard
-  if (pathname === '/admin/login' && user) {
+  if (pathname === '/admin/login' && user && !(await needsMfa(supabase, user))) {
     const { data: profile } = await supabase
       .from('profiles')
       .select('role')

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { verifyOtp } from '@/lib/email-otp';
 
 const verifyPhoneSchema = z.object({
@@ -31,7 +32,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: otpResult.error || '驗證失敗' }, { status: 400 });
   }
 
-  const { error: updateError } = await supabase
+  // 電話要驗證過才能改,所以會員自己的連線沒有權限,由伺服器寫入
+  const { error: updateError } = await createAdminClient()
     .from('profiles')
     .update({ phone: result.data.phone })
     .eq('id', user.id);

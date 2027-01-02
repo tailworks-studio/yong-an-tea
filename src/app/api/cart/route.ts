@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 export async function GET() {
   const supabase = await createClient();
@@ -11,7 +12,8 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { data, error } = await supabase
+  // 由伺服器讀,只取需要的欄位;只查得到自己的 (user_id)
+  const { data, error } = await createAdminClient()
     .from('cart_items')
     .select(
       `
@@ -22,13 +24,15 @@ export async function GET() {
         title,
         price,
         slug,
-        sm_image
+        sm_image,
+        is_active
       ),
       variant:product_variants (
         id,
         name,
         price,
-        discount_price
+        discount_price,
+        is_active
       )
     `
     )
@@ -39,20 +43,21 @@ export async function GET() {
   }
 
   const items = (data ?? [])
-    .filter((row: any) => row.product)
+    .filter((row: any) => row.product?.is_active)
     .map((row: any) => {
-      const hasVariant = row.variant != null;
+      const variant = row.variant?.is_active ? row.variant : null;
+      const hasVariant = variant != null;
       const effectivePrice = hasVariant
-        ? Number(row.variant.discount_price ?? row.variant.price)
+        ? Number(variant.discount_price ?? variant.price)
         : Number(row.product.price);
       const id = hasVariant
-        ? `${row.product.id}_${row.variant.id}`
+        ? `${row.product.id}_${variant.id}`
         : row.product.id;
 
       return {
         id,
-        variantId: row.variant?.id ?? null,
-        variantName: row.variant?.name ?? null,
+        variantId: variant?.id ?? null,
+        variantName: variant?.name ?? null,
         name: row.product.title,
         price: effectivePrice,
         quantity: row.quantity,

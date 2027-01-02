@@ -1,9 +1,12 @@
+import { randomInt } from 'crypto';
 import { createAdminClient } from './supabase/admin';
 import { sendEmail } from './email';
 import { phoneBindOtpEmail } from './email-templates';
 
 const OTP_TTL_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
+const COOLDOWN_SECONDS = 60;
+const MAX_PER_HOUR = 5;
 
 export type OtpPurpose = 'bind_phone';
 
@@ -18,7 +21,7 @@ export interface VerifyOtpResult {
 }
 
 function generateCode(): string {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(randomInt(100000, 1000000));
 }
 
 /**
@@ -28,6 +31,25 @@ function generateCode(): string {
  */
 export async function requestOtp(email: string, purpose: OtpPurpose = 'bind_phone'): Promise<RequestOtpResult> {
   const supabase = createAdminClient();
+
+  const { data: recent, error: recentError } = await supabase
+    .from('email_otps')
+    .select('created_at')
+    .eq('email', email)
+    .eq('purpose', purpose)
+    .gte('created_at', new Date(Date.now() - 60 * 60 * 1000).toISOString())
+    .order('created_at', { ascending: false });
+  if (recentError) {
+    return { success: false, error: recentError.message };
+  }
+  const last = recent[0] && new Date(recent[0].created_at).getTime();
+  if (last && Date.now() - last < COOLDOWN_SECONDS * 1000) {
+    return { success: false, error: '剛剛已經寄出，請等一分鐘再試' };
+  }
+  if (recent.length >= MAX_PER_HOUR) {
+    return { success: false, error: '寄送次數過多，請一小時後再試' };
+  }
+
   const code = generateCode();
   const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000).toISOString();
 

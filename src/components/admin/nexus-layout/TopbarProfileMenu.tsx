@@ -48,6 +48,12 @@ export function TopbarProfileMenu({ userName }: TopbarProfileMenuProps) {
           </Link>
         </li>
         <li>
+          <Link href="/admin/security">
+            <span className="iconify lucide--shield-check size-4" />
+            <span>兩步驟驗證</span>
+          </Link>
+        </li>
+        <li>
           <Link href="/admin/appearance">
             <span className="iconify lucide--palette size-4" />
             <span>外觀設定</span>
