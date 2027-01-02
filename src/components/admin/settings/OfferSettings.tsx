@@ -118,7 +118,7 @@ export default function OfferSettings({ initialData }: OfferSettingsProps) {
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder='裝飾精選系列 <span class="offer">5 折優惠</span>'
+              placeholder='春茶 <span class="offer">9 折優惠</span>'
               className={inputCls}
             />
             <p className="mt-1 text-xs text-gray-400">可使用 HTML 標籤，例如 &lt;span class=&quot;offer&quot;&gt;...&lt;/span&gt;</p>
