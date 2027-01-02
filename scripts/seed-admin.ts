@@ -6,8 +6,13 @@ const supabase = createClient(
   { auth: { autoRefreshToken: false, persistSession: false } }
 );
 
-const ADMIN_EMAIL = 'admin@helendo.com';
-const ADMIN_PASSWORD = 'admin123456';
+// 帳密從環境變數給,不要寫在這裡:這個 repo 是公開的
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL!;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD!;
+if (!ADMIN_EMAIL || !ADMIN_PASSWORD || ADMIN_PASSWORD.length < 10) {
+  console.error('請設定 ADMIN_EMAIL 和 ADMIN_PASSWORD(至少 10 個字)');
+  process.exit(1);
+}
 const ADMIN_NAME = 'Admin';
 
 async function main() {
@@ -64,7 +69,6 @@ async function main() {
 
   console.log('\nAdmin seed complete!');
   console.log(`  Email:    ${ADMIN_EMAIL}`);
-  console.log(`  Password: ${ADMIN_PASSWORD}`);
 }
 
 main().catch(console.error);

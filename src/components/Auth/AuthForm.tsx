@@ -7,6 +7,8 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createClient } from '@/lib/supabase/client';
+import { MIN_PASSWORD } from '@/lib/password';
+import { Turnstile, captchaOn } from '../Turnstile';
 import { useSettingsStore } from '../../store/settings/settings-slice';
 
 interface AuthTabMenuItem {
@@ -23,7 +25,7 @@ const loginSchema = z.object({
 const registerSchema = z.object({
     fullName: z.string().min(1, '請輸入姓名'),
     email: z.string().email('請輸入有效的電子郵件'),
-    password: z.string().min(6, '密碼至少需要 6 個字元'),
+    password: z.string().min(MIN_PASSWORD, `密碼至少需要 ${MIN_PASSWORD} 個字元`),
 });
 
 const forgotSchema = z.object({
@@ -32,7 +34,7 @@ const forgotSchema = z.object({
 
 const resetPasswordSchema = z
     .object({
-        password: z.string().min(6, '密碼至少需要 6 個字元'),
+        password: z.string().min(MIN_PASSWORD, `密碼至少需要 ${MIN_PASSWORD} 個字元`),
         confirmPassword: z.string().min(6, '請再次輸入密碼'),
     })
     .refine((data) => data.password === data.confirmPassword, {
@@ -61,6 +63,9 @@ function AuthForm() {
         text: string;
     } | null>(null);
     const [loading, setLoading] = useState(false);
+    const [captchaToken, setCaptchaToken] = useState<string>();
+    const [captchaRound, setCaptchaRound] = useState(0);
+    const waiting = loading || (captchaOn && !captchaToken);
     const [showForgot, setShowForgot] = useState(false);
     const [showResetPassword, setShowResetPassword] = useState(false);
 
@@ -101,8 +106,10 @@ function AuthForm() {
         const { error } = await supabase.auth.signInWithPassword({
             email: data.email,
             password: data.password,
+            options: { captchaToken },
         });
         setLoading(false);
+        setCaptchaRound((n) => n + 1);
         if (error) {
             setMessage({ type: 'error', text: error.message });
         } else {
@@ -119,9 +126,11 @@ function AuthForm() {
             password: data.password,
             options: {
                 data: { full_name: data.fullName },
+                captchaToken,
             },
         });
         setLoading(false);
+        setCaptchaRound((n) => n + 1);
         if (error) {
             setMessage({ type: 'error', text: error.message });
         } else {
@@ -139,9 +148,11 @@ function AuthForm() {
             data.email,
             {
                 redirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent('/auth?tab=reset')}`,
+                captchaToken,
             }
         );
         setLoading(false);
+        setCaptchaRound((n) => n + 1);
         if (error) {
             setMessage({ type: 'error', text: error.message });
         } else {
@@ -282,6 +293,8 @@ function AuthForm() {
                     </div>
                 )}
 
+                <Turnstile key={captchaRound} onToken={setCaptchaToken} />
+
                 <div
                     className={
                         authTabState === 1
@@ -318,7 +331,7 @@ function AuthForm() {
                             <div className="button-wrap mb-[15px]">
                                 <button
                                     type="submit"
-                                    disabled={loading}
+                                    disabled={waiting}
                                     className={secondaryButton}
                                 >
                                     {loading
@@ -404,7 +417,7 @@ function AuthForm() {
                             <div className="button-wrap">
                                 <button
                                     type="submit"
-                                    disabled={loading}
+                                    disabled={waiting}
                                     className={secondaryButton}
                                 >
                                     {loading ? '登入中...' : '登入'}
@@ -485,7 +498,7 @@ function AuthForm() {
                         <div className="button-wrap">
                             <button
                                 type="submit"
-                                disabled={loading}
+                                disabled={waiting}
                                 className={secondaryButton}
                             >
                                 {loading ? '註冊中...' : '註冊'}

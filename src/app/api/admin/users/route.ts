@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { MIN_PASSWORD } from '@/lib/password';
 
 async function verifyAdmin(supabase: any) {
   const { data: { user } } = await supabase.auth.getUser();
@@ -88,6 +89,10 @@ export async function POST(request: NextRequest) {
 
   if (!email || !password) {
     return NextResponse.json({ error: 'Email 和密碼為必填' }, { status: 400 });
+  }
+
+  if (password && String(password).length < MIN_PASSWORD) {
+    return NextResponse.json({ error: `密碼至少需要 ${MIN_PASSWORD} 個字元` }, { status: 400 });
   }
 
   if (role && !['admin', 'customer'].includes(role)) {

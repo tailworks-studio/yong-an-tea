@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { MIN_PASSWORD } from '@/lib/password';
 import { PageTitle } from '@/components/admin/nexus-layout/PageTitle';
 
 export default function ChangePasswordPage() {
@@ -16,8 +17,8 @@ export default function ChangePasswordPage() {
     setError(null);
     setSuccess(false);
 
-    if (password.length < 6) {
-      setError('密碼至少需要 6 個字元');
+    if (password.length < MIN_PASSWORD) {
+      setError(`密碼至少需要 ${MIN_PASSWORD} 個字元`);
       return;
     }
     if (password !== confirmPassword) {
@@ -53,7 +54,7 @@ export default function ChangePasswordPage() {
                 className="input w-full"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                minLength={6}
+                minLength={MIN_PASSWORD}
                 required
               />
             </fieldset>
@@ -64,7 +65,7 @@ export default function ChangePasswordPage() {
                 className="input w-full"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                minLength={6}
+                minLength={MIN_PASSWORD}
                 required
               />
             </fieldset>

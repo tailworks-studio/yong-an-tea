@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 export async function GET() {
   const supabase = await createClient();
@@ -11,7 +12,8 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { data, error } = await supabase
+  // 由伺服器讀,只取需要的欄位;只查得到自己的 (user_id)
+  const { data, error } = await createAdminClient()
     .from('wishlist_items')
     .select(
       `
@@ -20,7 +22,8 @@ export async function GET() {
         title,
         price,
         slug,
-        sm_image
+        sm_image,
+        is_active
       )
     `
     )
@@ -31,7 +34,7 @@ export async function GET() {
   }
 
   const items = (data ?? [])
-    .filter((row: any) => row.product)
+    .filter((row: any) => row.product?.is_active)
     .map((row: any) => ({
       id: row.product.id,
       name: row.product.title,
