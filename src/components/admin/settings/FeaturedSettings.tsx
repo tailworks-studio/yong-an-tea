@@ -181,7 +181,7 @@ export default function FeaturedSettings({ initialData }: FeaturedSettingsProps)
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Field label="副標題" value={block.subTitle} onChange={(v) => updateBlock(i, { subTitle: v })} placeholder="精選商品" />
-            <Field label="標題" value={block.title} onChange={(v) => updateBlock(i, { title: v })} placeholder="Nancy Chair" />
+            <Field label="標題" value={block.title} onChange={(v) => updateBlock(i, { title: v })} placeholder="台東紅烏龍" />
             <div className="md:col-span-2">
               <Field label="描述 (支援 HTML)" value={block.excerpt} onChange={(v) => updateBlock(i, { excerpt: v })} multiline placeholder="商品描述文字..." />
             </div>

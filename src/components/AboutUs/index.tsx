@@ -51,11 +51,7 @@ function AboutUs() {
     }, []);
 
     const supportInfo = parseJSON(aboutSupportInfoJson, []);
-    const progressBars = parseJSON(aboutProgressJson, [
-        { title: '創意', progressText: '82%' },
-        { title: '行銷', progressText: '82%' },
-        { title: '設計', progressText: '70%' },
-    ]);
+    const progressBars = parseJSON(aboutProgressJson, []);
 
     return (
         <div className="about border-b border-[#ededed] lg:py-[90px] md:py-[80px] py-[50px]">

@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useSettingsStore } from '@/store/settings/settings-slice';
+import { coerceNumbers } from '@/lib/site-settings';
 
 const CACHE_KEY = 'site_settings_cache';
 
@@ -10,30 +11,15 @@ const CACHE_KEY = 'site_settings_cache';
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-function coerceNumbers(settings: Record<string, any>) {
-  const numericKeys = [
-    'decimal_places',
-    'products_per_page',
-    'homepage_variant',
-    'header_variant',
-    'footer_variant',
-    'mobile_grid_cols',
-  ];
-  for (const key of numericKeys) {
-    if (settings[key] != null) {
-      settings[key] = Number(settings[key]);
-    }
-  }
-}
-
 function SettingsProvider() {
   const hydrate = useSettingsStore((s) => s.hydrate);
   const didRun = useRef(false);
 
-  // Read cache BEFORE browser paint — no flash
+  // 伺服器已經帶了設定就不看快取,快取可能是舊的。只有伺服器讀不到時才用
   useIsomorphicLayoutEffect(() => {
     if (didRun.current) return;
     didRun.current = true;
+    if (useSettingsStore.getState().loaded) return;
 
     try {
       const cached = localStorage.getItem(CACHE_KEY);
