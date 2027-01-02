@@ -72,7 +72,7 @@ export default function AdminLoginPage() {
     const { error: authError } = await supabase.auth.signInWithPassword({
       email: data.email,
       password: data.password,
-      options: { captchaToken },
+      options: { captchaToken: captchaToken || undefined },
     });
     setCaptchaRound((n) => n + 1);
 
@@ -175,7 +175,7 @@ export default function AdminLoginPage() {
 
           <button
             type="submit"
-            disabled={loading || (captchaOn && !captchaToken)}
+            disabled={loading || (captchaOn && captchaToken === undefined)}
             className="w-full rounded-md bg-black py-2 text-white transition-colors hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? '登入中...' : '登入'}

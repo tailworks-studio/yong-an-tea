@@ -65,7 +65,11 @@ function AuthForm() {
     const [loading, setLoading] = useState(false);
     const [captchaToken, setCaptchaToken] = useState<string>();
     const [captchaRound, setCaptchaRound] = useState(0);
-    const waiting = loading || (captchaOn && !captchaToken);
+    const waiting = loading || (captchaOn && captchaToken === undefined);
+    // 登入和註冊表單同時在頁面上,只放在看得到的那一個
+    const captcha = (
+        <Turnstile key={captchaRound} onToken={setCaptchaToken} />
+    );
     const [showForgot, setShowForgot] = useState(false);
     const [showResetPassword, setShowResetPassword] = useState(false);
 
@@ -106,7 +110,7 @@ function AuthForm() {
         const { error } = await supabase.auth.signInWithPassword({
             email: data.email,
             password: data.password,
-            options: { captchaToken },
+            options: { captchaToken: captchaToken || undefined },
         });
         setLoading(false);
         setCaptchaRound((n) => n + 1);
@@ -126,7 +130,7 @@ function AuthForm() {
             password: data.password,
             options: {
                 data: { full_name: data.fullName },
-                captchaToken,
+                captchaToken: captchaToken || undefined,
             },
         });
         setLoading(false);
@@ -148,7 +152,7 @@ function AuthForm() {
             data.email,
             {
                 redirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent('/auth?tab=reset')}`,
-                captchaToken,
+                captchaToken: captchaToken || undefined,
             }
         );
         setLoading(false);
@@ -293,8 +297,6 @@ function AuthForm() {
                     </div>
                 )}
 
-                <Turnstile key={captchaRound} onToken={setCaptchaToken} />
-
                 <div
                     className={
                         authTabState === 1
@@ -328,6 +330,7 @@ function AuthForm() {
                                     </p>
                                 )}
                             </div>
+                            {authTabState === 1 && captcha}
                             <div className="button-wrap mb-[15px]">
                                 <button
                                     type="submit"
@@ -414,6 +417,7 @@ function AuthForm() {
                                     忘記密碼？
                                 </button>
                             </div>
+                            {authTabState === 1 && captcha}
                             <div className="button-wrap">
                                 <button
                                     type="submit"
@@ -495,6 +499,7 @@ function AuthForm() {
                             </Link>
                             中描述的其他用途。
                         </p>
+                        {authTabState === 2 && captcha}
                         <div className="button-wrap">
                             <button
                                 type="submit"
